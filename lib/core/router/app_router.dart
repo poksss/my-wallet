@@ -5,6 +5,7 @@ import '../../features/accounts/presentation/screens/account_detail_screen.dart'
 import '../../features/accounts/presentation/screens/account_form_screen.dart';
 import '../../features/accounts/presentation/screens/accounts_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/insights/presentation/screens/financial_report_screen.dart';
 import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/transactions/domain/entities/transaction_entity.dart';
@@ -115,6 +116,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.categories,
         builder: (context, state) => const CategoriesScreen(),
+      ),
+
+      // Insights sub-routes
+      GoRoute(
+        path: RouteNames.financialReports,
+        builder: (context, state) => const FinancialReportScreen(),
       ),
     ],
   );

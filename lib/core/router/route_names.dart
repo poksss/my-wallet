@@ -15,4 +15,5 @@ abstract final class RouteNames {
   static String transactionEdit(String id) => '/transactions/$id/edit';
 
   static const String categories = '/settings/categories';
+  static const String financialReports = '/insights/reports';
 }

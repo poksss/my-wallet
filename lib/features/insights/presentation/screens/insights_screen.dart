@@ -1,19 +1,291 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../../../core/widgets/empty_state_view.dart';
+import '../../../../core/providers/core_providers.dart';
+import '../../../../core/router/route_names.dart';
+import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/financial_math.dart';
+import '../../../../core/utils/icon_color_helper.dart';
+import '../../../../core/widgets/amount_text.dart';
+import '../../../../core/widgets/app_card.dart';
+import '../../../transactions/domain/entities/transaction_entity.dart';
+import '../../../transactions/presentation/providers/transaction_providers.dart';
+import '../../domain/entities/financial_report.dart';
+import '../providers/insights_providers.dart';
+import '../widgets/income_vs_expense_chart.dart';
+import '../widgets/spending_trend_chart.dart';
 
-class InsightsScreen extends StatelessWidget {
+class InsightsScreen extends ConsumerWidget {
   const InsightsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final isPrivacy = ref.watch(privacyModeProvider);
+    final now = DateTime.now();
+    final monthSummaryAsync = ref.watch(
+      reportSummaryProvider((period: ReportPeriodType.monthly, referenceDate: now)),
+    );
+    final trendsAsync = ref.watch(monthlyTrends6Provider);
+    final nwAsync = ref.watch(netWorthHistoryProvider);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Insights')),
-      body: const EmptyStateView(
-        icon: Icons.pie_chart_rounded,
-        title: 'Analitik & Perencanaan',
-        description:
-            'Laporan bulanan/tahunan, Budgets, Financial Goals, dan tren Net Worth akan diimplementasikan pada Phase 3–4.',
+      appBar: AppBar(
+        title: const Text('Insights'),
+        actions: [
+          TextButton.icon(
+            onPressed: () => context.push(RouteNames.financialReports),
+            icon: const Icon(Icons.summarize_outlined, size: 18),
+            label: const Text('Laporan'),
+          ),
+        ],
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        children: [
+          // Savings Rate & Report CTA
+          monthSummaryAsync.when(
+            loading: () => const AppCard(
+              child: SizedBox(
+                height: 80,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+            error: (err, _) => AppCard(child: Text('Error: $err')),
+            data: (summary) => AppCard(
+              onTap: () => context.push(RouteNames.financialReports),
+              child: Row(
+                children: [
+                  Container(
+                    width: 64,
+                    height: 64,
+                    decoration: BoxDecoration(
+                      color: semantic.incomeSoft,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    alignment: Alignment.center,
+                    child: Text(
+                      FinancialMath.formatPercent(
+                        summary.savingsRate,
+                        decimals: 0,
+                      ),
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: semantic.income,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Savings Rate Bulan Ini',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          summary.savingsRate == null
+                              ? 'Belum ada pemasukan bulan ini.'
+                              : summary.savingsRate! >= 20
+                                  ? 'Sehat! Di atas target tabungan minimal 20%.'
+                                  : 'Coba tingkatkan rasio tabungan menuju 20%+.',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    color: semantic.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Income vs Expense 6-Month Bar Chart
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Income vs Expense (6 Bulan)',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 14),
+                trendsAsync.when(
+                  loading: () => const SizedBox(
+                    height: 160,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (err, _) => Text('Error: $err'),
+                  data: (pts) => IncomeVsExpenseChart(
+                    points: pts,
+                    masked: isPrivacy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Spending Trends Line Chart
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Spending Trends (6 Bulan)',
+                  style: theme.textTheme.titleMedium,
+                ),
+                const SizedBox(height: 14),
+                trendsAsync.when(
+                  loading: () => const SizedBox(
+                    height: 150,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (err, _) => Text('Error: $err'),
+                  data: (pts) => SpendingTrendChart(
+                    points: pts,
+                    masked: isPrivacy,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Category Breakdown with Drill-Down
+          monthSummaryAsync.maybeWhen(
+            data: (summary) => AppCard(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Top Pengeluaran Bulan Ini',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                      Text(
+                        'Tap untuk detail',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 12),
+                  if (summary.expenseBreakdown.isEmpty)
+                    Text(
+                      'Belum ada pengeluaran bulan ini.',
+                      style: theme.textTheme.bodySmall,
+                    )
+                  else
+                    for (final item in summary.expenseBreakdown) ...[
+                      InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () {
+                          ref
+                              .read(transactionFilterProvider.notifier)
+                              .setFilter(
+                                TransactionFilter(
+                                  type: TransactionType.expense,
+                                  categoryId: item.categoryId,
+                                ),
+                              );
+                          context.go(RouteNames.activity);
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Icon(
+                                    IconColorHelper.categoryIcon(item.icon),
+                                    size: 18,
+                                    color:
+                                        IconColorHelper.parseHex(item.colorHex),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      item.categoryName,
+                                      style: theme.textTheme.titleSmall,
+                                    ),
+                                  ),
+                                  AmountText(
+                                    amount: item.amount,
+                                    masked: isPrivacy,
+                                    style: theme.textTheme.titleSmall,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Text(
+                                    FinancialMath.formatPercent(
+                                      item.percentage,
+                                      decimals: 0,
+                                    ),
+                                    style: theme.textTheme.labelSmall,
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 6),
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(999),
+                                child: LinearProgressIndicator(
+                                  minHeight: 7,
+                                  value: (item.percentage / 100).clamp(0, 1),
+                                  color:
+                                      IconColorHelper.parseHex(item.colorHex),
+                                  backgroundColor: semantic.surfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                ],
+              ),
+            ),
+            orElse: () => const SizedBox.shrink(),
+          ),
+          const SizedBox(height: 14),
+
+          // Net Worth Snapshot Summary
+          nwAsync.maybeWhen(
+            data: (pts) {
+              final latest = pts.lastOrNull;
+              if (latest == null) return const SizedBox.shrink();
+              return AppCard(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Posisi Net Worth Saat Ini',
+                        style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 8),
+                    AmountText(
+                      amount: latest.netWorth,
+                      masked: isPrivacy,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${pts.length} titik data historis tersedia • Snapshot otomatis & manajemen Aset/Liabilitas lengkap hadir di Phase 4.',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
       ),
     );
   }

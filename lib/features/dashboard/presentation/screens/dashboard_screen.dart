@@ -5,14 +5,20 @@ import 'package:material_ui/material_ui.dart';
 import '../../../../core/providers/core_providers.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
+import '../../../../core/utils/financial_math.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../accounts/presentation/providers/account_providers.dart';
+import '../../../insights/domain/entities/financial_report.dart';
+import '../../../insights/presentation/providers/insights_providers.dart';
+import '../../../insights/presentation/widgets/expense_breakdown_chart.dart';
+import '../../../insights/presentation/widgets/income_vs_expense_chart.dart';
 import '../../../transactions/domain/entities/transaction_entity.dart';
 import '../../../transactions/presentation/providers/transaction_providers.dart';
 import '../../../transactions/presentation/widgets/transaction_tile.dart';
 
-final _recentTransactionsProvider = StreamProvider<List<TransactionEntity>>((ref) {
+final _recentTransactionsProvider =
+    StreamProvider<List<TransactionEntity>>((ref) {
   return ref
       .watch(transactionRepositoryProvider)
       .watchTransactions(const TransactionFilter(limit: 5));
@@ -24,10 +30,19 @@ class DashboardScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final semantic = context.semanticColors;
     final isPrivacy = ref.watch(privacyModeProvider);
-    final liquidNetWorth = ref.watch(totalLiquidNetWorthProvider);
+    final period = ref.watch(dashboardPeriodProvider);
+    final summaryAsync = ref.watch(dashboardSummaryProvider);
+    final trendsAsync = ref.watch(monthlyTrends6Provider);
+    final netWorthHistoryAsync = ref.watch(netWorthHistoryProvider);
     final totalAccountBalance = ref.watch(totalActiveAccountBalanceProvider);
     final recentAsync = ref.watch(_recentTransactionsProvider);
+
+    final nwList = netWorthHistoryAsync.value;
+    final liveNetWorth = (nwList != null && nwList.isNotEmpty)
+        ? nwList.last.netWorth
+        : ref.watch(totalLiquidNetWorthProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -37,7 +52,9 @@ class DashboardScreen extends ConsumerWidget {
             tooltip: isPrivacy ? 'Tampilkan saldo' : 'Sembunyikan saldo',
             onPressed: () => ref.read(privacyModeProvider.notifier).toggle(),
             icon: Icon(
-              isPrivacy ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+              isPrivacy
+                  ? Icons.visibility_off_outlined
+                  : Icons.visibility_outlined,
             ),
           ),
           IconButton(
@@ -61,6 +78,7 @@ class DashboardScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
+          // Hero Net Worth Card
           Container(
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
@@ -68,24 +86,45 @@ class DashboardScreen extends ConsumerWidget {
               gradient: const LinearGradient(
                 begin: Alignment.topLeft,
                 end: Alignment.bottomRight,
-                colors: [
-                  AppColors.lightPrimary,
-                  AppColors.lightSecondary,
-                ],
+                colors: [AppColors.lightPrimary, AppColors.lightSecondary],
               ),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Total Kekayaan Bersih',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: Colors.white.withValues(alpha: 0.9),
-                  ),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total Kekayaan Bersih',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: Colors.white.withValues(alpha: 0.9),
+                      ),
+                    ),
+                    summaryAsync.maybeWhen(
+                      data: (s) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Text(
+                          'Savings ${FinancialMath.formatPercent(s.savingsRate, decimals: 0)}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                      orElse: () => const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 8),
                 AmountText(
-                  amount: liquidNetWorth,
+                  amount: liveNetWorth,
                   masked: isPrivacy,
                   colorOverride: Colors.white,
                   style: theme.textTheme.displaySmall,
@@ -112,7 +151,9 @@ class DashboardScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
+
+          // Quick Actions
           Row(
             children: [
               Expanded(
@@ -135,15 +176,184 @@ class DashboardScreen extends ConsumerWidget {
               const SizedBox(width: 8),
               Expanded(
                 child: FilledButton.tonalIcon(
-                  onPressed: () =>
-                      context.push('${RouteNames.transactionNew}?type=transfer'),
+                  onPressed: () => context
+                      .push('${RouteNames.transactionNew}?type=transfer'),
                   icon: const Icon(Icons.swap_horiz_rounded, size: 18),
                   label: const Text('Transfer'),
                 ),
               ),
             ],
           ),
+          const SizedBox(height: 16),
+
+          // Period Selector (Hari Ini / Bulan Ini / Tahun Ini)
+          SegmentedButton<ReportPeriodType>(
+            segments: [
+              for (final p in ReportPeriodType.values)
+                ButtonSegment(value: p, label: Text(p.label)),
+            ],
+            selected: {period},
+            onSelectionChanged: (set) => ref
+                .read(dashboardPeriodProvider.notifier)
+                .setPeriod(set.first),
+          ),
+          const SizedBox(height: 14),
+
+          // Cash Flow Summary
+          summaryAsync.when(
+            loading: () => const AppCard(
+              child: SizedBox(
+                height: 90,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+            ),
+            error: (err, _) => AppCard(child: Text('Error: $err')),
+            data: (summary) => Column(
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: AppCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Pemasukan', style: theme.textTheme.bodySmall),
+                            const SizedBox(height: 4),
+                            AmountText(
+                              amount: summary.totalIncome,
+                              type: AmountSemanticType.income,
+                              showSign: true,
+                              masked: isPrivacy,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: AppCard(
+                        padding: const EdgeInsets.all(14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Pengeluaran',
+                                style: theme.textTheme.bodySmall),
+                            const SizedBox(height: 4),
+                            AmountText(
+                              amount: -summary.totalExpense,
+                              type: AmountSemanticType.expense,
+                              showSign: true,
+                              masked: isPrivacy,
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                AppCard(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  backgroundColor: theme.colorScheme.primaryContainer,
+                  borderColor: Colors.transparent,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Cash Flow (${period.label})',
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      AmountText(
+                        amount: summary.netCashFlow,
+                        showSign: true,
+                        masked: isPrivacy,
+                        colorOverride: summary.netCashFlow >= 0
+                            ? theme.colorScheme.primary
+                            : semantic.expense,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+
+                // Expense Breakdown Donut Chart
+                AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Expense Breakdown',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          Text(
+                            period.label,
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      ExpenseBreakdownChart(
+                        items: summary.expenseBreakdown,
+                        totalExpense: summary.totalExpense,
+                        masked: isPrivacy,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Income vs Expense 6-Month Chart
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Income vs Expense',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    Text('6 Bulan Terakhir', style: theme.textTheme.bodySmall),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                trendsAsync.when(
+                  loading: () => const SizedBox(
+                    height: 160,
+                    child: Center(child: CircularProgressIndicator()),
+                  ),
+                  error: (err, _) => Text('Error: $err'),
+                  data: (pts) => IncomeVsExpenseChart(
+                    points: pts,
+                    masked: isPrivacy,
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 20),
+
+          // Recent Transactions
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -164,7 +374,8 @@ class DashboardScreen extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Belum Ada Transaksi', style: theme.textTheme.titleSmall),
+                      Text('Belum Ada Transaksi',
+                          style: theme.textTheme.titleSmall),
                       const SizedBox(height: 4),
                       Text(
                         'Tambahkan rekening di tab Accounts lalu catat transaksi pertama Anda.',
