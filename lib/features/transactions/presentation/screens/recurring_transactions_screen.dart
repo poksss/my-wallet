@@ -3,13 +3,16 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/error/app_exception.dart';
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/theme/app_colors.dart';
 import '../../../../core/utils/currency_formatter.dart';
 import '../../../../core/utils/date_utils.dart';
+import '../../../../core/utils/icon_color_helper.dart';
 import '../../../../core/widgets/amount_input_field.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../../core/widgets/confirm_dialog.dart';
 import '../../../../core/widgets/empty_state_view.dart';
+import '../../../accounts/domain/entities/account_entity.dart';
 import '../../../accounts/presentation/providers/account_providers.dart';
 import '../../data/repositories/recurring_repository.dart';
 import '../../domain/entities/category_entity.dart';
@@ -163,137 +166,445 @@ class RecurringTransactionsScreen extends ConsumerWidget {
 
     if (accounts.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Buat minimal 1 rekening terlebih dahulu.')),
+        const SnackBar(
+          content: Text('Buat minimal 1 rekening terlebih dahulu.'),
+        ),
       );
       return;
     }
 
-    final titleCtrl = TextEditingController();
-    final amtCtrl = TextEditingController();
-    var type = TransactionType.expense;
-    var frequency = RecurringFrequency.monthly;
-    var accountId = accounts.first.id;
-    var categoryId = expCats.first.id;
-    var startDate = DateTime.now();
-
-    await showDialog<void>(
+    await showModalBottomSheet<void>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setState) {
-          final cats = type == TransactionType.income ? incCats : expCats;
-          if (!cats.any((c) => c.id == categoryId)) {
-            categoryId = cats.first.id;
-          }
-          return AlertDialog(
-            title: const Text('Jadwal Transaksi Berulang'),
-            content: SingleChildScrollView(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: titleCtrl,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => _RecurringFormSheet(
+        accounts: accounts,
+        expenseCategories: expCats,
+        incomeCategories: incCats,
+      ),
+    );
+  }
+}
+
+class _RecurringFormSheet extends ConsumerStatefulWidget {
+  const _RecurringFormSheet({
+    required this.accounts,
+    required this.expenseCategories,
+    required this.incomeCategories,
+  });
+
+  final List<AccountEntity> accounts;
+  final List<CategoryEntity> expenseCategories;
+  final List<CategoryEntity> incomeCategories;
+
+  @override
+  ConsumerState<_RecurringFormSheet> createState() =>
+      _RecurringFormSheetState();
+}
+
+class _RecurringFormSheetState extends ConsumerState<_RecurringFormSheet> {
+  final _titleController = TextEditingController();
+  final _amountController = TextEditingController();
+
+  TransactionType _type = TransactionType.expense;
+  RecurringFrequency _frequency = RecurringFrequency.monthly;
+  late String _accountId;
+  late String _categoryId;
+  DateTime _startDate = DateTime.now();
+  bool _isSaving = false;
+  String? _errorText;
+
+  List<CategoryEntity> get _currentCategories => _type == TransactionType.income
+      ? widget.incomeCategories
+      : widget.expenseCategories;
+
+  @override
+  void initState() {
+    super.initState();
+    _accountId = widget.accounts.first.id;
+    _categoryId = widget.expenseCategories.first.id;
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _onTypeChanged(TransactionType next) {
+    setState(() {
+      _type = next;
+      final cats = _currentCategories;
+      if (cats.isNotEmpty && !cats.any((c) => c.id == _categoryId)) {
+        _categoryId = cats.first.id;
+      }
+      _errorText = null;
+    });
+  }
+
+  Future<void> _pickStartDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _startDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _startDate = picked);
+    }
+  }
+
+  Future<void> _submit() async {
+    final title = _titleController.text.trim();
+    final amount = CurrencyFormatter.parseIdr(_amountController.text);
+
+    if (title.isEmpty) {
+      setState(() => _errorText = 'Judul jadwal wajib diisi.');
+      return;
+    }
+    if (amount <= 0) {
+      setState(() => _errorText = 'Nominal harus lebih dari Rp0.');
+      return;
+    }
+
+    setState(() {
+      _isSaving = true;
+      _errorText = null;
+    });
+
+    try {
+      await ref.read(recurringRepositoryProvider).createRecurring(
+            title: title,
+            type: _type,
+            amount: amount,
+            accountId: _accountId,
+            categoryId: _categoryId,
+            frequency: _frequency,
+            startDate: AppDateUtils.toIsoDate(_startDate),
+          );
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } on AppException catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _errorText = e.message;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _errorText = 'Gagal menyimpan jadwal: $e';
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final semantic = context.semanticColors;
+    final bottomInset = MediaQuery.viewInsetsOf(context).bottom;
+    final cats = _currentCategories;
+
+    return SingleChildScrollView(
+      padding: EdgeInsets.fromLTRB(20, 4, 20, bottomInset + 24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Header
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: semantic.transferSoft,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(
+                  Icons.repeat_rounded,
+                  color: semantic.transfer,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Jadwal Transaksi Berulang',
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Otomatis dicatat saat tanggal jatuh tempo',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: semantic.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Tutup',
+                onPressed: _isSaving ? null : () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+
+          // Type selector full-width
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<TransactionType>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(
+                  value: TransactionType.expense,
+                  icon: Icon(Icons.arrow_upward_rounded, size: 18),
+                  label: Text('Pengeluaran'),
+                ),
+                ButtonSegment(
+                  value: TransactionType.income,
+                  icon: Icon(Icons.arrow_downward_rounded, size: 18),
+                  label: Text('Pemasukan'),
+                ),
+              ],
+              selected: {_type},
+              onSelectionChanged: (s) => _onTypeChanged(s.first),
+            ),
+          ),
+          const SizedBox(height: 16),
+
+          // Title
+          TextField(
+            controller: _titleController,
+            textCapitalization: TextCapitalization.sentences,
+            onChanged: (_) {
+              if (_errorText != null) setState(() => _errorText = null);
+            },
+            decoration: const InputDecoration(
+              labelText: 'Judul Jadwal',
+              hintText: 'Mis. Tagihan Internet, Gaji Bulanan',
+              prefixIcon: Icon(Icons.edit_note_rounded),
+            ),
+          ),
+          const SizedBox(height: 14),
+
+          // Amount
+          AmountInputField(
+            controller: _amountController,
+            labelText: 'Nominal (IDR)',
+            onChanged: (_) {
+              if (_errorText != null) setState(() => _errorText = null);
+            },
+          ),
+          const SizedBox(height: 14),
+
+          // Account selector
+          DropdownButtonFormField<String>(
+            initialValue: _accountId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Rekening',
+              prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+            ),
+            items: [
+              for (final a in widget.accounts)
+                DropdownMenuItem(
+                  value: a.id,
+                  child: Row(
+                    children: [
+                      Icon(
+                        IconColorHelper.accountIcon(a.type),
+                        size: 18,
+                        color: IconColorHelper.parseHex(a.effectiveColorHex),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          a.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _accountId = v);
+            },
+          ),
+          const SizedBox(height: 14),
+
+          // Category selector
+          DropdownButtonFormField<String>(
+            key: ValueKey('rec_cat_${_type.name}'),
+            initialValue: _categoryId,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Kategori',
+              prefixIcon: Icon(Icons.label_outline_rounded),
+            ),
+            items: [
+              for (final c in cats)
+                DropdownMenuItem(
+                  value: c.id,
+                  child: Row(
+                    children: [
+                      Icon(
+                        IconColorHelper.categoryIcon(c.icon),
+                        size: 18,
+                        color: IconColorHelper.parseHex(c.colorHex),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          c.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+            onChanged: (v) {
+              if (v != null) setState(() => _categoryId = v);
+            },
+          ),
+          const SizedBox(height: 14),
+
+          // Frequency + Start Date side-by-side
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: DropdownButtonFormField<RecurringFrequency>(
+                  initialValue: _frequency,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Frekuensi',
+                  ),
+                  items: [
+                    for (final f in RecurringFrequency.values)
+                      DropdownMenuItem(value: f, child: Text(f.label)),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setState(() => _frequency = v);
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _pickStartDate,
+                  child: InputDecorator(
                     decoration: const InputDecoration(
-                      labelText: 'Judul Jadwal',
-                      hintText: 'Mis. Tagihan Internet',
+                      labelText: 'Tanggal Mulai',
+                      suffixIcon: Icon(Icons.calendar_today_rounded, size: 18),
+                    ),
+                    child: Text(
+                      AppDateUtils.formatShortDate(_startDate),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  SegmentedButton<TransactionType>(
-                    segments: const [
-                      ButtonSegment(
-                          value: TransactionType.expense, label: Text('Expense')),
-                      ButtonSegment(
-                          value: TransactionType.income, label: Text('Income')),
-                    ],
-                    selected: {type},
-                    onSelectionChanged: (s) => setState(() => type = s.first),
+                ),
+              ),
+            ],
+          ),
+
+          if (_errorText != null) ...[
+            const SizedBox(height: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              decoration: BoxDecoration(
+                color: semantic.expenseSoft,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.error_outline_rounded,
+                    size: 18,
+                    color: semantic.expense,
                   ),
-                  const SizedBox(height: 12),
-                  AmountInputField(controller: amtCtrl, labelText: 'Nominal'),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: accountId,
-                    decoration: const InputDecoration(labelText: 'Rekening'),
-                    items: [
-                      for (final a in accounts)
-                        DropdownMenuItem(value: a.id, child: Text(a.name)),
-                    ],
-                    onChanged: (v) => setState(() => accountId = v!),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
-                    initialValue: categoryId,
-                    decoration: const InputDecoration(labelText: 'Kategori'),
-                    items: [
-                      for (final c in cats)
-                        DropdownMenuItem(value: c.id, child: Text(c.name)),
-                    ],
-                    onChanged: (v) => setState(() => categoryId = v!),
-                  ),
-                  const SizedBox(height: 12),
-                  DropdownButtonFormField<RecurringFrequency>(
-                    initialValue: frequency,
-                    decoration: const InputDecoration(labelText: 'Frekuensi'),
-                    items: [
-                      for (final f in RecurringFrequency.values)
-                        DropdownMenuItem(value: f, child: Text(f.label)),
-                    ],
-                    onChanged: (v) => setState(() => frequency = v!),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.calendar_today_rounded),
-                    title: const Text('Tanggal Mulai'),
-                    subtitle: Text(AppDateUtils.toIsoDate(startDate)),
-                    onTap: () async {
-                      final picked = await showDatePicker(
-                        context: ctx,
-                        initialDate: startDate,
-                        firstDate: DateTime(2000),
-                        lastDate: DateTime(2100),
-                      );
-                      if (picked != null) setState(() => startDate = picked);
-                    },
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      _errorText!,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: semantic.expense,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(ctx).pop(),
-                child: const Text('Batal'),
+          ],
+
+          const SizedBox(height: 22),
+
+          // Action buttons
+          Row(
+            children: [
+              Expanded(
+                child: OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed:
+                      _isSaving ? null : () => Navigator.of(context).pop(),
+                  child: const Text('Batal'),
+                ),
               ),
-              FilledButton(
-                style: FilledButton.styleFrom(minimumSize: const Size(0, 44)),
-                onPressed: () async {
-                  try {
-                    await ref.read(recurringRepositoryProvider).createRecurring(
-                          title: titleCtrl.text,
-                          type: type,
-                          amount: CurrencyFormatter.parseIdr(amtCtrl.text),
-                          accountId: accountId,
-                          categoryId: categoryId,
-                          frequency: frequency,
-                          startDate: AppDateUtils.toIsoDate(startDate),
-                        );
-                    if (ctx.mounted) Navigator.of(ctx).pop();
-                  } on AppException catch (e) {
-                    if (context.mounted) {
-                      ScaffoldMessenger.of(context)
-                          .showSnackBar(SnackBar(content: Text(e.message)));
-                    }
-                  }
-                },
-                child: const Text('Simpan'),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 2,
+                child: FilledButton(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _isSaving ? null : _submit,
+                  child: _isSaving
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2.2),
+                        )
+                      : const Text('Simpan Jadwal'),
+                ),
               ),
             ],
-          );
-        },
+          ),
+        ],
       ),
     );
-    Future<void>.delayed(const Duration(milliseconds: 350), () {
-      titleCtrl.dispose();
-      amtCtrl.dispose();
-    });
   }
 }
