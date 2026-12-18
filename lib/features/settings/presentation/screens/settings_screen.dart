@@ -1,8 +1,10 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../../core/constants/app_constants.dart';
 import '../../../../core/providers/core_providers.dart';
+import '../../../../core/router/route_names.dart';
 import '../../../../core/widgets/app_card.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -52,6 +54,14 @@ class SettingsScreen extends ConsumerWidget {
                   value: isPrivacy,
                   onChanged: (v) =>
                       ref.read(privacyModeProvider.notifier).setEnabled(v),
+                ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.category_outlined),
+                  title: const Text('Kelola Kategori'),
+                  subtitle: const Text('Tambah, edit, atau arsipkan kategori'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(RouteNames.categories),
                 ),
                 const Divider(height: 1),
                 const ListTile(

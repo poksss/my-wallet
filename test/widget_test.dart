@@ -29,7 +29,7 @@ void main() {
 
     await tester.tap(find.text('Accounts'));
     await tester.pumpAndSettle();
-    expect(find.text('Rekening & Dompet'), findsOneWidget);
+    expect(find.text('Belum Ada Rekening'), findsOneWidget);
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
