@@ -9,6 +9,7 @@ import '../../../../core/utils/financial_math.dart';
 import '../../../../core/widgets/amount_text.dart';
 import '../../../../core/widgets/app_card.dart';
 import '../../../accounts/presentation/providers/account_providers.dart';
+import '../../../budgets/presentation/providers/budget_providers.dart';
 import '../../../insights/domain/entities/financial_report.dart';
 import '../../../insights/presentation/providers/insights_providers.dart';
 import '../../../insights/presentation/widgets/expense_breakdown_chart.dart';
@@ -38,6 +39,7 @@ class DashboardScreen extends ConsumerWidget {
     final netWorthHistoryAsync = ref.watch(netWorthHistoryProvider);
     final totalAccountBalance = ref.watch(totalActiveAccountBalanceProvider);
     final recentAsync = ref.watch(_recentTransactionsProvider);
+    final budgetsAsync = ref.watch(currentMonthBudgetsProvider);
 
     final nwList = netWorthHistoryAsync.value;
     final liveNetWorth = (nwList != null && nwList.isNotEmpty)
@@ -79,76 +81,80 @@ class DashboardScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
         children: [
           // Hero Net Worth Card
-          Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(24),
-              gradient: const LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [AppColors.lightPrimary, AppColors.lightSecondary],
+          InkWell(
+            borderRadius: BorderRadius.circular(24),
+            onTap: () => context.push(RouteNames.netWorth),
+            child: Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(24),
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [AppColors.lightPrimary, AppColors.lightSecondary],
+                ),
               ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text(
-                      'Total Kekayaan Bersih',
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.9),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Total Kekayaan Bersih',
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.9),
+                        ),
                       ),
-                    ),
-                    summaryAsync.maybeWhen(
-                      data: (s) => Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.18),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          'Savings ${FinancialMath.formatPercent(s.savingsRate, decimals: 0)}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: Colors.white,
+                      summaryAsync.maybeWhen(
+                        data: (s) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.18),
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            'Savings ${FinancialMath.formatPercent(s.savingsRate, decimals: 0)}',
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: Colors.white,
+                            ),
                           ),
                         ),
+                        orElse: () => const SizedBox.shrink(),
                       ),
-                      orElse: () => const SizedBox.shrink(),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                AmountText(
-                  amount: liveNetWorth,
-                  masked: isPrivacy,
-                  colorOverride: Colors.white,
-                  style: theme.textTheme.displaySmall,
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Text(
-                      'Total Saldo Rekening: ',
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: Colors.white.withValues(alpha: 0.85),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  AmountText(
+                    amount: liveNetWorth,
+                    masked: isPrivacy,
+                    colorOverride: Colors.white,
+                    style: theme.textTheme.displaySmall,
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      Text(
+                        'Total Saldo Rekening: ',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: Colors.white.withValues(alpha: 0.85),
+                        ),
                       ),
-                    ),
-                    AmountText(
-                      amount: totalAccountBalance,
-                      masked: isPrivacy,
-                      colorOverride: Colors.white,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        fontWeight: FontWeight.w700,
+                      AmountText(
+                        amount: totalAccountBalance,
+                        masked: isPrivacy,
+                        colorOverride: Colors.white,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 14),
@@ -356,6 +362,134 @@ class DashboardScreen extends ConsumerWidget {
                 ),
               ],
             ),
+          ),
+          const SizedBox(height: 14),
+
+          // Budget Progress Highlight (Phase 4)
+          budgetsAsync.maybeWhen(
+            data: (budgets) {
+              if (budgets.isEmpty) {
+                return AppCard(
+                  onTap: () => context.push(RouteNames.budgets),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 40,
+                        height: 40,
+                        decoration: BoxDecoration(
+                          color: semantic.warningSoft,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.pie_chart_outline_rounded,
+                          color: semantic.warning,
+                          size: 20,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Atur Anggaran Bulan Ini',
+                              style: theme.textTheme.titleSmall,
+                            ),
+                            Text(
+                              'Pantau batas pengeluaran bulanan & per kategori',
+                              style: theme.textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                      ),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        color: semantic.textSecondary,
+                      ),
+                    ],
+                  ),
+                );
+              }
+              final highlight = budgets.firstWhere(
+                (b) => b.isOverall,
+                orElse: () => budgets.first,
+              );
+              final barColor = switch (highlight.status) {
+                BudgetStatus.onTrack => semantic.income,
+                BudgetStatus.warning => semantic.warning,
+                BudgetStatus.exceeded => semantic.expense,
+              };
+              return AppCard(
+                onTap: () => context.push(RouteNames.budgets),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          highlight.isOverall
+                              ? 'Anggaran Bulanan'
+                              : 'Budget: ${highlight.categoryName ?? ''}',
+                          style: theme.textTheme.titleMedium,
+                        ),
+                        Text(
+                          FinancialMath.formatPercent(
+                            highlight.usagePercent,
+                            decimals: 0,
+                          ),
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            color: barColor,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(999),
+                      child: LinearProgressIndicator(
+                        minHeight: 8,
+                        value: (highlight.usagePercent / 100).clamp(0, 1),
+                        color: barColor,
+                        backgroundColor: semantic.surfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Row(
+                          children: [
+                            Text('Terpakai: ', style: theme.textTheme.bodySmall),
+                            AmountText(
+                              amount: highlight.spentAmount,
+                              masked: isPrivacy,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          children: [
+                            Text('Batas: ', style: theme.textTheme.bodySmall),
+                            AmountText(
+                              amount: highlight.limitAmount,
+                              masked: isPrivacy,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
           ),
           const SizedBox(height: 20),
 

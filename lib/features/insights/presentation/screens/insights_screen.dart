@@ -45,6 +45,42 @@ class InsightsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         children: [
+          // Financial Planning Hub (Phase 4)
+          Row(
+            children: [
+              Expanded(
+                child: _PlanningHubTile(
+                  icon: Icons.pie_chart_outline_rounded,
+                  label: 'Budgets',
+                  color: semantic.warning,
+                  backgroundColor: semantic.warningSoft,
+                  onTap: () => context.push(RouteNames.budgets),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _PlanningHubTile(
+                  icon: Icons.flag_outlined,
+                  label: 'Goals',
+                  color: semantic.income,
+                  backgroundColor: semantic.incomeSoft,
+                  onTap: () => context.push(RouteNames.goals),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _PlanningHubTile(
+                  icon: Icons.account_balance_outlined,
+                  label: 'Net Worth',
+                  color: semantic.transfer,
+                  backgroundColor: semantic.transferSoft,
+                  onTap: () => context.push(RouteNames.netWorth),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+
           // Savings Rate & Report CTA
           monthSummaryAsync.when(
             loading: () => const AppCard(
@@ -263,21 +299,34 @@ class InsightsScreen extends ConsumerWidget {
               final latest = pts.lastOrNull;
               if (latest == null) return const SizedBox.shrink();
               return AppCard(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                onTap: () => context.push(RouteNames.netWorth),
+                child: Row(
                   children: [
-                    Text('Posisi Net Worth Saat Ini',
-                        style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 8),
-                    AmountText(
-                      amount: latest.netWorth,
-                      masked: isPrivacy,
-                      style: theme.textTheme.headlineSmall,
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Posisi Net Worth Saat Ini',
+                            style: theme.textTheme.titleMedium,
+                          ),
+                          const SizedBox(height: 8),
+                          AmountText(
+                            amount: latest.netWorth,
+                            masked: isPrivacy,
+                            style: theme.textTheme.headlineSmall,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${pts.length} titik data historis • Kelola Aset, Liabilitas & Snapshot',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      '${pts.length} titik data historis tersedia • Snapshot otomatis & manajemen Aset/Liabilitas lengkap hadir di Phase 4.',
-                      style: theme.textTheme.bodySmall,
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: semantic.textSecondary,
                     ),
                   ],
                 ),
@@ -286,6 +335,57 @@ class InsightsScreen extends ConsumerWidget {
             orElse: () => const SizedBox.shrink(),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _PlanningHubTile extends StatelessWidget {
+  const _PlanningHubTile({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.backgroundColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color backgroundColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Material(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(16),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, color: color, size: 22),
+              const SizedBox(height: 6),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: color,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

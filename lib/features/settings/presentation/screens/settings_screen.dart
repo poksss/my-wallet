@@ -64,6 +64,14 @@ class SettingsScreen extends ConsumerWidget {
                   onTap: () => context.push(RouteNames.categories),
                 ),
                 const Divider(height: 1),
+                ListTile(
+                  leading: const Icon(Icons.repeat_rounded),
+                  title: const Text('Transaksi Berulang'),
+                  subtitle: const Text('Atur gaji, tagihan, atau langganan rutin'),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(RouteNames.recurring),
+                ),
+                const Divider(height: 1),
                 const ListTile(
                   leading: Icon(Icons.shield_outlined),
                   title: Text('Enkripsi Database'),

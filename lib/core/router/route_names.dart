@@ -16,4 +16,13 @@ abstract final class RouteNames {
 
   static const String categories = '/settings/categories';
   static const String financialReports = '/insights/reports';
+
+  // Phase 4 sub-routes (Financial Planning)
+  static const String budgets = '/budgets';
+  static const String netWorth = '/net-worth';
+  static String assetDetail(String id) => '/net-worth/assets/$id';
+  static String liabilityDetail(String id) => '/net-worth/liabilities/$id';
+  static const String goals = '/goals';
+  static String goalDetail(String id) => '/goals/$id';
+  static const String recurring = '/recurring';
 }

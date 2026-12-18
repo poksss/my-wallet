@@ -118,6 +118,55 @@ class AccountsScreen extends ConsumerWidget {
                   ),
                 ],
               ),
+              const SizedBox(height: 12),
+
+              // Assets & Liabilities Shortcut
+              AppCard(
+                onTap: () => context.push(RouteNames.netWorth),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                borderRadius: 16,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: semantic.transferSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Icon(
+                        Icons.account_balance_outlined,
+                        color: semantic.transfer,
+                        size: 20,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Assets & Liabilities',
+                            style: theme.textTheme.titleSmall,
+                          ),
+                          Text(
+                            'Kelola aset non-likuid, utang & Net Worth',
+                            style: theme.textTheme.bodySmall,
+                          ),
+                        ],
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: semantic.textSecondary,
+                      size: 20,
+                    ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 20),
 
               Text(

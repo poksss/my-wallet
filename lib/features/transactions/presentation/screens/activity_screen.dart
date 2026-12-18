@@ -56,6 +56,11 @@ class _ActivityScreenState extends ConsumerState<ActivityScreen> {
         title: const Text('Activity'),
         actions: [
           IconButton(
+            tooltip: 'Transaksi Berulang',
+            onPressed: () => context.push(RouteNames.recurring),
+            icon: const Icon(Icons.repeat_rounded),
+          ),
+          IconButton(
             tooltip: 'Filter Lengkap',
             onPressed: () => _openFilterSheet(context),
             icon: Badge(

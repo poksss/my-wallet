@@ -4,13 +4,18 @@ import 'package:go_router/go_router.dart';
 import '../../features/accounts/presentation/screens/account_detail_screen.dart';
 import '../../features/accounts/presentation/screens/account_form_screen.dart';
 import '../../features/accounts/presentation/screens/accounts_screen.dart';
+import '../../features/budgets/presentation/screens/budgets_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
+import '../../features/goals/presentation/screens/goals_screen.dart';
 import '../../features/insights/presentation/screens/financial_report_screen.dart';
 import '../../features/insights/presentation/screens/insights_screen.dart';
+import '../../features/net_worth/presentation/screens/assets_liabilities_screen.dart';
+import '../../features/net_worth/presentation/screens/net_worth_detail_screens.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/transactions/domain/entities/transaction_entity.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
 import '../../features/transactions/presentation/screens/categories_screen.dart';
+import '../../features/transactions/presentation/screens/recurring_transactions_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_detail_screen.dart';
 import '../../features/transactions/presentation/screens/transaction_form_screen.dart';
 import 'main_shell_screen.dart';
@@ -122,6 +127,42 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.financialReports,
         builder: (context, state) => const FinancialReportScreen(),
+      ),
+
+      // Phase 4: Financial Planning sub-routes
+      GoRoute(
+        path: RouteNames.budgets,
+        builder: (context, state) => const BudgetsScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.netWorth,
+        builder: (context, state) => const AssetsLiabilitiesScreen(),
+      ),
+      GoRoute(
+        path: '/net-worth/assets/:id',
+        builder: (context, state) => AssetDetailScreen(
+          assetId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: '/net-worth/liabilities/:id',
+        builder: (context, state) => LiabilityDetailScreen(
+          liabilityId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.goals,
+        builder: (context, state) => const GoalsScreen(),
+      ),
+      GoRoute(
+        path: '/goals/:id',
+        builder: (context, state) => GoalDetailScreen(
+          goalId: state.pathParameters['id']!,
+        ),
+      ),
+      GoRoute(
+        path: RouteNames.recurring,
+        builder: (context, state) => const RecurringTransactionsScreen(),
       ),
     ],
   );
