@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Personal Finance Dashboard — Interactive Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="stage">
+    <aside class="panel guide" id="guide"></aside>
+
+    <div class="device-wrap">
+      <div class="phone" id="phone">
+        <div class="statusbar">
+          <span>12:30</span>
+          <span class="sb-cam"></span>
+          <span class="sb-icons">
+            <svg width="16" height="12" viewBox="0 0 16 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="4.3" y="5.5" width="3" height="6.5" rx="1"/><rect x="8.6" y="3" width="3" height="9" rx="1"/><rect x="12.9" y="0" width="3" height="12" rx="1"/></svg>
+            <svg width="24" height="12" viewBox="0 0 24 12" fill="none"><rect x=".5" y=".5" width="20" height="11" rx="3" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="15" height="8" rx="1.6" fill="currentColor"/><rect x="21.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg>
+          </span>
+        </div>
+        <div id="view"></div>
+        <nav class="bottomnav" id="nav"></nav>
+        <button class="fab tap" id="fab" data-act="add" data-mode="expense" aria-label="Catat transaksi"></button>
+        <div class="scrim" id="scrim"></div>
+        <div class="sheet" id="sheet"></div>
+        <div class="dialog" id="dialog"></div>
+        <div class="toast" id="toast"></div>
+        <div class="confetti" id="confetti"></div>
+      </div>
+      <p class="caption">Android • 393 × 873 px • Semua tombol bisa diklik</p>
+    </div>
+
+    <aside class="panel tips" id="tips"></aside>
+  </div>
+
+  <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+  <script src="app.js"></script>
+</body>
+</html>
