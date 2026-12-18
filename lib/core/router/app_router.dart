@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../features/accounts/presentation/screens/account_detail_screen.dart';
 import '../../features/accounts/presentation/screens/account_form_screen.dart';
 import '../../features/accounts/presentation/screens/accounts_screen.dart';
+import '../../features/backup/presentation/screens/backup_restore_screen.dart';
 import '../../features/budgets/presentation/screens/budgets_screen.dart';
 import '../../features/dashboard/presentation/screens/dashboard_screen.dart';
 import '../../features/goals/presentation/screens/goals_screen.dart';
@@ -11,6 +12,7 @@ import '../../features/insights/presentation/screens/financial_report_screen.dar
 import '../../features/insights/presentation/screens/insights_screen.dart';
 import '../../features/net_worth/presentation/screens/assets_liabilities_screen.dart';
 import '../../features/net_worth/presentation/screens/net_worth_detail_screens.dart';
+import '../../features/security/presentation/screens/security_settings_screen.dart';
 import '../../features/settings/presentation/screens/settings_screen.dart';
 import '../../features/transactions/domain/entities/transaction_entity.dart';
 import '../../features/transactions/presentation/screens/activity_screen.dart';
@@ -163,6 +165,16 @@ final appRouterProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: RouteNames.recurring,
         builder: (context, state) => const RecurringTransactionsScreen(),
+      ),
+
+      // Phase 5: Security & Backup sub-routes
+      GoRoute(
+        path: RouteNames.securitySettings,
+        builder: (context, state) => const SecuritySettingsScreen(),
+      ),
+      GoRoute(
+        path: RouteNames.backupRestore,
+        builder: (context, state) => const BackupRestoreScreen(),
       ),
     ],
   );

@@ -25,8 +25,11 @@ class InsightsScreen extends ConsumerWidget {
     final semantic = context.semanticColors;
     final isPrivacy = ref.watch(privacyModeProvider);
     final now = DateTime.now();
+    final monthStart = DateTime(now.year, now.month, 1);
     final monthSummaryAsync = ref.watch(
-      reportSummaryProvider((period: ReportPeriodType.monthly, referenceDate: now)),
+      reportSummaryProvider(
+        (period: ReportPeriodType.monthly, referenceDate: monthStart),
+      ),
     );
     final trendsAsync = ref.watch(monthlyTrends6Provider);
     final nwAsync = ref.watch(netWorthHistoryProvider);

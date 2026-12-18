@@ -7,6 +7,7 @@ import '../../../../core/providers/core_providers.dart';
 import '../../../../core/router/route_names.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_card.dart';
+import '../../../security/presentation/providers/security_providers.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -17,6 +18,7 @@ class SettingsScreen extends ConsumerWidget {
     final semantic = context.semanticColors;
     final themeMode = ref.watch(themeModeProvider);
     final isPrivacy = ref.watch(privacyModeProvider);
+    final security = ref.watch(securityProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
@@ -146,6 +148,19 @@ class SettingsScreen extends ConsumerWidget {
                   trailing: const Icon(Icons.chevron_right_rounded),
                   onTap: () => context.push(RouteNames.recurring),
                 ),
+                const Divider(height: 1),
+                ListTile(
+                  leading: Icon(
+                    Icons.backup_outlined,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Backup & Restore'),
+                  subtitle: const Text(
+                    'Cadangkan terenkripsi (.mwbackup) atau pulihkan data',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(RouteNames.backupRestore),
+                ),
               ],
             ),
           ),
@@ -158,6 +173,21 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
+                ListTile(
+                  leading: Icon(
+                    Icons.lock_outline_rounded,
+                    color: theme.colorScheme.primary,
+                  ),
+                  title: const Text('Keamanan & Kunci Aplikasi'),
+                  subtitle: Text(
+                    security.pinEnabled
+                        ? 'PIN Lock aktif${security.biometricEnabled ? ' • Biometrik aktif' : ''}'
+                        : 'Atur PIN 6 digit, Biometrik, Auto-Lock & FLAG_SECURE',
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => context.push(RouteNames.securitySettings),
+                ),
+                const Divider(height: 1),
                 ListTile(
                   leading: Icon(
                     Icons.shield_outlined,

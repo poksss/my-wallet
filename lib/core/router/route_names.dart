@@ -25,4 +25,8 @@ abstract final class RouteNames {
   static const String goals = '/goals';
   static String goalDetail(String id) => '/goals/$id';
   static const String recurring = '/recurring';
+
+  // Phase 5 sub-routes (Security & Backup)
+  static const String securitySettings = '/settings/security';
+  static const String backupRestore = '/settings/backup';
 }

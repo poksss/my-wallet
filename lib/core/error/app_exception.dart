@@ -27,3 +27,7 @@ final class BackupException extends AppException {
 final class AuthenticationException extends AppException {
   const AuthenticationException(super.message, [super.cause]);
 }
+
+final class SecurityException extends AppException {
+  const SecurityException(super.message, [super.cause]);
+}
