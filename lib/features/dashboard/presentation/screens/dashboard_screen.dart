@@ -157,29 +157,35 @@ class DashboardScreen extends ConsumerWidget {
           Row(
             children: [
               Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () =>
+                child: _QuickActionButton(
+                  icon: Icons.arrow_downward_rounded,
+                  label: 'Income',
+                  color: semantic.income,
+                  backgroundColor: semantic.incomeSoft,
+                  onTap: () =>
                       context.push('${RouteNames.transactionNew}?type=income'),
-                  icon: const Icon(Icons.arrow_downward_rounded, size: 18),
-                  label: const Text('Income'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () =>
+                child: _QuickActionButton(
+                  icon: Icons.arrow_upward_rounded,
+                  label: 'Expense',
+                  color: semantic.expense,
+                  backgroundColor: semantic.expenseSoft,
+                  onTap: () =>
                       context.push('${RouteNames.transactionNew}?type=expense'),
-                  icon: const Icon(Icons.arrow_upward_rounded, size: 18),
-                  label: const Text('Expense'),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: FilledButton.tonalIcon(
-                  onPressed: () => context
+                child: _QuickActionButton(
+                  icon: Icons.swap_horiz_rounded,
+                  label: 'Transfer',
+                  color: semantic.transfer,
+                  backgroundColor: semantic.transferSoft,
+                  onTap: () => context
                       .push('${RouteNames.transactionNew}?type=transfer'),
-                  icon: const Icon(Icons.swap_horiz_rounded, size: 18),
-                  label: const Text('Transfer'),
                 ),
               ),
             ],
@@ -401,6 +407,59 @@ class DashboardScreen extends ConsumerWidget {
             },
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _QuickActionButton extends StatelessWidget {
+  const _QuickActionButton({
+    required this.icon,
+    required this.label,
+    required this.color,
+    required this.backgroundColor,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final Color color;
+  final Color backgroundColor;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+
+    return Material(
+      color: backgroundColor,
+      borderRadius: BorderRadius.circular(14),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 13),
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(icon, size: 17, color: color),
+                const SizedBox(width: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: color,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

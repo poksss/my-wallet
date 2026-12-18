@@ -88,8 +88,8 @@ class _ExpenseBreakdownChartState extends State<ExpenseBreakdownChart> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
+              SizedBox(
+                width: 78,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -97,18 +97,21 @@ class _ExpenseBreakdownChartState extends State<ExpenseBreakdownChart> {
                       selected?.categoryName ?? 'Total',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelSmall,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.labelSmall?.copyWith(fontSize: 10),
                     ),
                     const SizedBox(height: 2),
-                    Text(
-                      CurrencyFormatter.formatCompactIdr(
-                        selected?.amount ?? widget.totalExpense,
-                        masked: widget.masked,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.titleSmall?.copyWith(
-                        fontWeight: FontWeight.w800,
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        CurrencyFormatter.formatCompactIdr(
+                          selected?.amount ?? widget.totalExpense,
+                          masked: widget.masked,
+                        ),
+                        maxLines: 1,
+                        style: theme.textTheme.titleSmall?.copyWith(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ],
