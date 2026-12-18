@@ -213,8 +213,10 @@ class GoalsScreen extends ConsumerWidget {
         ),
       ),
     );
-    nameCtrl.dispose();
-    targetCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      targetCtrl.dispose();
+    });
   }
 }
 
@@ -454,8 +456,10 @@ class GoalDetailScreen extends ConsumerWidget {
         ],
       ),
     );
-    amtCtrl.dispose();
-    noteCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      amtCtrl.dispose();
+      noteCtrl.dispose();
+    });
   }
 }
 

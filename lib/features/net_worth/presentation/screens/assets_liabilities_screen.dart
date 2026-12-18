@@ -443,9 +443,11 @@ class AssetsLiabilitiesScreen extends ConsumerWidget {
         ),
       ),
     );
-    nameCtrl.dispose();
-    purchaseCtrl.dispose();
-    currentCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      purchaseCtrl.dispose();
+      currentCtrl.dispose();
+    });
   }
 
   Future<void> _openAddLiabilityDialog(
@@ -530,8 +532,10 @@ class AssetsLiabilitiesScreen extends ConsumerWidget {
         ),
       ),
     );
-    nameCtrl.dispose();
-    initialCtrl.dispose();
-    remainingCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameCtrl.dispose();
+      initialCtrl.dispose();
+      remainingCtrl.dispose();
+    });
   }
 }

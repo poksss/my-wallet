@@ -225,8 +225,10 @@ class AssetDetailScreen extends ConsumerWidget {
         ),
       ),
     );
-    valCtrl.dispose();
-    noteCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      valCtrl.dispose();
+      noteCtrl.dispose();
+    });
   }
 }
 
@@ -473,8 +475,10 @@ class LiabilityDetailScreen extends ConsumerWidget {
         ),
       ),
     );
-    principalCtrl.dispose();
-    interestCtrl.dispose();
-    noteCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      principalCtrl.dispose();
+      interestCtrl.dispose();
+      noteCtrl.dispose();
+    });
   }
 }

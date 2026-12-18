@@ -291,7 +291,9 @@ class RecurringTransactionsScreen extends ConsumerWidget {
         },
       ),
     );
-    titleCtrl.dispose();
-    amtCtrl.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      titleCtrl.dispose();
+      amtCtrl.dispose();
+    });
   }
 }

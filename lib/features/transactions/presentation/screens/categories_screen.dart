@@ -198,7 +198,9 @@ class CategoriesScreen extends ConsumerWidget {
         );
       },
     );
-    nameController.dispose();
+    Future<void>.delayed(const Duration(milliseconds: 350), () {
+      nameController.dispose();
+    });
   }
 
   Future<void> _toggleActive(
